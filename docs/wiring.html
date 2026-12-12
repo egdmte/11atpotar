@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wiring - 2x BTS7960</title>
+<style>
+  :root { --bg:#fff; --fg:#1a1a1a; --box:#f3f4f6; --edge:#374151; --pwr:#d62828; --gnd:#4b5563;
+          --pwm:#1d4ed8; --en:#15803d; --v33:#d97706; --mot:#7c3aed; --muted:#6b7280; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#111317; --fg:#e8e8e8; --box:#1c2028; --edge:#9ca3af; --pwr:#ff6b6b; --gnd:#9ca3af;
+            --pwm:#6ea8ff; --en:#4ade80; --v33:#fbbf24; --mot:#c4a1ff; --muted:#9ca3af; }
+  }
+  body { margin:0; padding:24px; background:var(--bg); color:var(--fg); font:15px/1.5 system-ui, sans-serif; }
+  h1 { font-size:22px; margin:0 0 4px; }
+  p.sub { margin:0 0 16px; color:var(--muted); }
+  svg { width:100%; max-width:1250px; height:auto; display:block; }
+  svg text { fill:var(--fg); font-family:system-ui, sans-serif; }
+  .box   { fill:var(--box); stroke:var(--edge); stroke-width:2; }
+  .t-big { font-size:16px; font-weight:600; }
+  .t-pin { font-size:11px; }
+  .t-sm  { font-size:12px; fill:var(--muted); }
+  .pwr   { stroke:var(--pwr); stroke-width:4; fill:none; }
+  .gnd   { stroke:var(--gnd); stroke-width:4; fill:none; }
+  .pwm   { stroke:var(--pwm); stroke-width:2.5; fill:none; }
+  .en    { stroke:var(--en);  stroke-width:2.5; fill:none; }
+  .v33   { stroke:var(--v33); stroke-width:2.5; fill:none; }
+  .sgnd  { stroke:var(--gnd); stroke-width:2.5; fill:none; stroke-dasharray:6 4; }
+  .mot   { stroke:var(--mot); stroke-width:4; fill:none; }
+  .dot-pwr { fill:var(--pwr); } .dot-gnd { fill:var(--gnd); }
+  .dot-pin { fill:var(--edge); }
+  section { max-width:1250px; margin-top:20px; }
+  table { border-collapse:collapse; width:100%; max-width:760px; }
+  th, td { text-align:left; padding:6px 10px; border-bottom:1px solid var(--box); }
+  th { background:var(--box); }
+  code { background:var(--box); padding:1px 5px; border-radius:4px; }
+  ol li { margin:4px 0; }
+</style>
+</head>
+<body>
+
+<h1>Wiring: Raspberry Pi 5 + 2x BTS7960 + 2x JGB37-520</h1>
+<p class="sub">One BTS7960 board per motor (two boards in total). Pin numbers are BCM GPIO numbers, matching <code>otonom/config.py</code>.</p>
+
+<svg viewBox="0 0 1250 700" role="img" aria-label="Wiring diagram: battery, fuse, kill switch, two BTS7960 boards, two motors, buck converter and Raspberry Pi">
+
+  <!-- ============ Raspberry Pi ============ -->
+  <rect class="box" x="240" y="40" width="720" height="150" rx="8"/>
+  <text class="t-big" x="600" y="75" text-anchor="middle">Raspberry Pi 5</text>
+  <text class="t-sm" x="600" y="95" text-anchor="middle">3.3 V logic signals (tiny current)</text>
+
+  <!-- Pi pins (bottom edge) -->
+  <g class="t-pin" text-anchor="middle">
+    <text x="270" y="172">GPIO 12</text><text x="330" y="172">GPIO 13</text><text x="390" y="172">GPIO 5+16</text>
+    <text x="450" y="172">3.3 V</text><text x="510" y="172">GND</text>
+    <text x="690" y="172">GPIO 18</text><text x="750" y="172">GPIO 19</text><text x="810" y="172">GPIO 6+26</text>
+    <text x="870" y="172">3.3 V</text><text x="930" y="172">GND</text>
+  </g>
+  <g class="dot-pin">
+    <circle cx="270" cy="190" r="4"/><circle cx="330" cy="190" r="4"/><circle cx="390" cy="190" r="4"/>
+    <circle cx="450" cy="190" r="4"/><circle cx="510" cy="190" r="4"/>
+    <circle cx="690" cy="190" r="4"/><circle cx="750" cy="190" r="4"/><circle cx="810" cy="190" r="4"/>
+    <circle cx="870" cy="190" r="4"/><circle cx="930" cy="190" r="4"/>
+  </g>
+  <!-- Pi power input (right edge) -->
+  <text class="t-pin" x="950" y="96" text-anchor="end">5 V in</text>
+  <text class="t-pin" x="950" y="136" text-anchor="end">GND</text>
+
+  <!-- ============ Signal wires: Pi -> boards ============ -->
+  <!-- left board -->
+  <line class="pwm"  x1="270" y1="190" x2="270" y2="300"/>
+  <line class="pwm"  x1="330" y1="190" x2="330" y2="300"/>
+  <line class="en"   x1="390" y1="190" x2="390" y2="300"/>
+  <line class="v33"  x1="450" y1="190" x2="450" y2="300"/>
+  <line class="sgnd" x1="510" y1="190" x2="510" y2="300"/>
+  <!-- right board -->
+  <line class="pwm"  x1="690" y1="190" x2="690" y2="300"/>
+  <line class="pwm"  x1="750" y1="190" x2="750" y2="300"/>
+  <line class="en"   x1="810" y1="190" x2="810" y2="300"/>
+  <line class="v33"  x1="870" y1="190" x2="870" y2="300"/>
+  <line class="sgnd" x1="930" y1="190" x2="930" y2="300"/>
+
+  <!-- ============ Left BTS7960 ============ -->
+  <rect class="box" x="250" y="300" width="300" height="180" rx="8"/>
+  <text class="t-big" x="400" y="395" text-anchor="middle">BTS7960 board 1</text>
+  <text class="t-sm" x="400" y="415" text-anchor="middle">drives the LEFT wheel</text>
+  <g class="t-pin" text-anchor="middle">
+    <text x="270" y="322">RPWM</text><text x="330" y="322">LPWM</text><text x="390" y="322">R/L EN*</text>
+    <text x="450" y="322">VCC</text><text x="510" y="322">GND</text>
+    <text x="400" y="472">B+</text><text x="480" y="472">B-</text>
+  </g>
+  <text class="t-pin" x="258" y="374">M+</text>
+  <text class="t-pin" x="258" y="424">M-</text>
+
+  <!-- ============ Right BTS7960 ============ -->
+  <rect class="box" x="650" y="300" width="300" height="180" rx="8"/>
+  <text class="t-big" x="800" y="395" text-anchor="middle">BTS7960 board 2</text>
+  <text class="t-sm" x="800" y="415" text-anchor="middle">drives the RIGHT wheel</text>
+  <g class="t-pin" text-anchor="middle">
+    <text x="690" y="322">RPWM</text><text x="750" y="322">LPWM</text><text x="810" y="322">R/L EN*</text>
+    <text x="870" y="322">VCC</text><text x="930" y="322">GND</text>
+    <text x="800" y="472">B+</text><text x="880" y="472">B-</text>
+  </g>
+  <text class="t-pin" x="942" y="374" text-anchor="end">M+</text>
+  <text class="t-pin" x="942" y="424" text-anchor="end">M-</text>
+
+  <!-- ============ Motors ============ -->
+  <line class="mot" x1="250" y1="370" x2="190" y2="370"/>
+  <line class="mot" x1="250" y1="420" x2="190" y2="420"/>
+  <rect class="box" x="50" y="350" width="140" height="100" rx="8"/>
+  <text class="t-big" x="120" y="395" text-anchor="middle">LEFT motor</text>
+  <text class="t-sm" x="120" y="415" text-anchor="middle">JGB37-520</text>
+
+  <line class="mot" x1="950" y1="370" x2="1010" y2="370"/>
+  <line class="mot" x1="950" y1="420" x2="1010" y2="420"/>
+  <rect class="box" x="1010" y="350" width="140" height="100" rx="8"/>
+  <text class="t-big" x="1080" y="395" text-anchor="middle">RIGHT motor</text>
+  <text class="t-sm" x="1080" y="415" text-anchor="middle">JGB37-520</text>
+
+  <!-- ============ Buck converter ============ -->
+  <rect class="box" x="1000" y="40" width="170" height="130" rx="8"/>
+  <text class="t-big" x="1085" y="85" text-anchor="middle">Buck converter</text>
+  <text class="t-sm" x="1085" y="106" text-anchor="middle">12 V to 5.1 V</text>
+  <text class="t-sm" x="1085" y="124" text-anchor="middle">set it BEFORE</text>
+  <text class="t-sm" x="1085" y="140" text-anchor="middle">connecting the Pi</text>
+  <!-- buck out -> Pi -->
+  <line class="pwr" x1="1000" y1="92"  x2="960" y2="92"/>
+  <line class="gnd" x1="1000" y1="132" x2="960" y2="132"/>
+  <!-- buck in <- rails -->
+  <line class="pwr" x1="1170" y1="80"  x2="1195" y2="80"/>
+  <line class="pwr" x1="1195" y1="80"  x2="1195" y2="560"/>
+  <line class="gnd" x1="1170" y1="140" x2="1225" y2="140"/>
+  <line class="gnd" x1="1225" y1="140" x2="1225" y2="600"/>
+
+  <!-- ============ Power rails ============ -->
+  <line class="pwr" x1="130" y1="560" x2="1195" y2="560"/>
+  <line class="gnd" x1="130" y1="600" x2="1225" y2="600"/>
+
+  <!-- fuse + kill switch sit ON the + rail -->
+  <rect class="box" x="170" y="545" width="60" height="30" rx="4"/>
+  <text class="t-pin" x="200" y="565" text-anchor="middle">Fuse</text>
+  <rect class="box" x="260" y="545" width="90" height="30" rx="4"/>
+  <text class="t-pin" x="305" y="565" text-anchor="middle">Kill switch</text>
+
+  <!-- battery -->
+  <rect class="box" x="30" y="530" width="100" height="100" rx="8"/>
+  <text class="t-big" x="80" y="575" text-anchor="middle">12 V</text>
+  <text class="t-sm"  x="80" y="595" text-anchor="middle">battery</text>
+  <text class="t-big" x="116" y="565" text-anchor="end">+</text>
+  <text class="t-big" x="116" y="610" text-anchor="end">-</text>
+
+  <!-- board power drops -->
+  <line class="pwr" x1="400" y1="480" x2="400" y2="560"/>
+  <line class="gnd" x1="480" y1="480" x2="480" y2="600"/>
+  <line class="pwr" x1="800" y1="480" x2="800" y2="560"/>
+  <line class="gnd" x1="880" y1="480" x2="880" y2="600"/>
+  <g>
+    <circle class="dot-pwr" cx="400" cy="560" r="5"/><circle class="dot-gnd" cx="480" cy="600" r="5"/>
+    <circle class="dot-pwr" cx="800" cy="560" r="5"/><circle class="dot-gnd" cx="880" cy="600" r="5"/>
+    <circle class="dot-pwr" cx="1195" cy="560" r="5"/><circle class="dot-gnd" cx="1225" cy="600" r="5"/>
+  </g>
+
+  <text class="t-sm" x="640" y="548" text-anchor="middle">+12 V rail</text>
+  <text class="t-sm" x="640" y="622" text-anchor="middle">GND rail (everything's ground is joined here)</text>
+
+  <!-- ============ Legend ============ -->
+  <g class="t-sm">
+    <line class="pwr" x1="40"  y1="665" x2="80"  y2="665"/><text x="88"  y="669">12 V power (thick wire)</text>
+    <line class="gnd" x1="270" y1="665" x2="310" y2="665"/><text x="318" y="669">Ground</text>
+    <line class="pwm" x1="400" y1="665" x2="440" y2="665"/><text x="448" y="669">PWM speed signal</text>
+    <line class="en"  x1="590" y1="665" x2="630" y2="665"/><text x="638" y="669">Enable</text>
+    <line class="v33" x1="720" y1="665" x2="760" y2="665"/><text x="768" y="669">3.3 V logic supply</text>
+    <line class="mot" x1="920" y1="665" x2="960" y2="665"/><text x="968" y="669">Motor wires</text>
+  </g>
+</svg>
+
+<section>
+  <p>* The single green line stands for two wires: <code>R_EN</code> and <code>L_EN</code> each go to their own GPIO pin.</p>
+
+  <table>
+    <tr><th>Signal</th><th>Left board</th><th>Right board</th></tr>
+    <tr><td>RPWM (forward speed)</td><td>GPIO 12</td><td>GPIO 18</td></tr>
+    <tr><td>LPWM (reverse speed)</td><td>GPIO 13</td><td>GPIO 19</td></tr>
+    <tr><td>R_EN</td><td>GPIO 5</td><td>GPIO 6</td></tr>
+    <tr><td>L_EN</td><td>GPIO 16</td><td>GPIO 26</td></tr>
+    <tr><td>VCC</td><td>Pi 3.3 V</td><td>Pi 3.3 V</td></tr>
+    <tr><td>GND (signal side)</td><td>Pi GND</td><td>Pi GND</td></tr>
+    <tr><td>B+ / B-</td><td>+12 V / GND rail</td><td>+12 V / GND rail</td></tr>
+    <tr><td>M+ / M-</td><td>left motor</td><td>right motor</td></tr>
+  </table>
+
+  <h3>Before powering anything</h3>
+  <ol>
+    <li>Set the buck converter to <b>5.1 V</b> with a multimeter, with only the battery connected.</li>
+    <li>Check all grounds are joined: battery -, both boards, buck converter, Pi.</li>
+    <li><code>R_IS</code> and <code>L_IS</code> on the boards stay unconnected (current sense, not used yet).</li>
+    <li>Lift the car so the wheels are off the ground, and keep your hand on the kill switch.</li>
+  </ol>
+</section>
+
+</body>
+</html>

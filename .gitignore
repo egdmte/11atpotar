@@ -1,0 +1,20 @@
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+venv/
+
+# Local data (recordings, logs, model weights can be big - add deliberately)
+logs/
+recordings/
+*.mp4
+*.avi
+*.pt
+*.tflite
+*.onnx
+
+# Editor / OS
+.vscode/
+.idea/
+.DS_Store

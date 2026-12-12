@@ -1,0 +1,3 @@
+# Installed with pip (use a venv created with --system-site-packages, see README)
+numpy>=1.24
+opencv-python>=4.8     # needed for camera_type="usb" and for lane detection later
