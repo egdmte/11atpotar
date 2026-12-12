@@ -8,7 +8,7 @@ Pipeline: `Camera -> Perception -> Planner -> Controller -> MotorDriver` (wired 
 |---|---|---|
 | Config | `otonom/config.py` | tune values |
 | Camera | `otonom/hardware/camera.py` | fake/usb/csi switch via `Config.camera_type` (usb needs opencv) |
-| Motors | `otonom/hardware/motor_driver.py` | `RealMotorDriver` for 2x BTS7960 written, tested on mock pins; no motor has turned properly yet |
+| Motors | `otonom/hardware/motor_driver.py` | `RealMotorDriver` for 2x BTS7960 written, tested on mock pins; right motor turns both ways on real hardware; left not wired yet |
 | Lanes | `otonom/perception/lane_detector.py` | TODO |
 | Obstacles | `otonom/perception/obstacle_detector.py` | TODO |
 | Planning | `otonom/planning/planner.py` | basic stub |

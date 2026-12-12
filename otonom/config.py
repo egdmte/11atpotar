@@ -29,7 +29,7 @@ class Config:
     right_r_en: int = 6
     right_l_en: int = 26
     invert_left: bool = False       # flip if a wheel spins the wrong way
-    invert_right: bool = False
+    invert_right: bool = True     # right motor turned backwards on the car
     pwm_hz: int = 1000              # BTS7960 handles up to ~25 kHz; lgpio software PWM prefers lower
     max_duty: float = 0.4           # hard cap on motor power, 0..1. Raise slowly.
     steering_gain: float = 1.0      # how strongly steering differs left/right wheels

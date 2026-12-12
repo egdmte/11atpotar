@@ -1,21 +1,19 @@
 # Project status and notes (as of 2026-12-12)
 
-**Özet (TR):** Yazılım iskeleti hazır, ancak araç henüz düzgün bir testte hareket etmedi. Sorunlar donanım
-tarafında: yanlış pinler, gevşek jumper kabloları ve gevşek pil. Sıradaki adım tek motoru döndürmek.
+**Özet (TR):** Sağ motor artık iki yöne de dönüyor (%30 güç, ikinci sürücü kartı). Sıradaki adım yönü
+kontrol etmek ve ikinci motoru bağlamak.
 
 ## 1. Where we are
 
-The code is scaffolded and the motor driver is written. **No motor has yet turned in a proper test.**
-It did move once, by accident, during a signal check on the first setup.
+**The right motor turns in both directions** at 30% power, on the second BTS7960 board (3S pack).
 
-| Working / confirmed | Not yet proven |
+| Confirmed | Still open |
 |---|---|
-| The Pi drives the intended GPIOs at the intended levels | `RPWM` reading 3.3 V on the right board since it was moved to the correct pin |
-| Stopping or killing a script releases the pins (not `kill -9` or power loss) | Whether either BTS7960 board is faulty |
-| Right board: `VCC`, `R_EN`, `L_EN`, `LPWM` read correctly | Whether the battery holds up under load with the cells secured |
-| First setup moved once, so Pi, board and motor can work together | Wheel direction and steering |
+| Pi, code, driver, battery and right motor work together | Confirm "FORWARD" now moves the right wheel forward (`invert_right = True`) |
+| Stopping or killing a script releases the pins (not `kill -9` or power loss) | Left motor, not wired yet |
+| Forward and reverse both work on the right side | Whether the first board is faulty (never retested with good wiring) |
 
-**Next action:** run the right motor at 30% with the wheel lifted:
+**Next action:** run the right motor once and confirm "FORWARD" now turns the wheel forward.
 
 ```
 python3 -m scripts.bench_motors --only right --duty 0.3
@@ -96,14 +94,14 @@ Pipeline: `Camera -> Perception -> Planner -> Controller -> MotorDriver`, wired 
 | Holder powered nothing | It had short-circuited after soldering. Replaced with 3S |
 | `R_EN` 1.4 V, `RPWM` 0 V on first setup | Bad jumper wires and a disconnected `RPWM` |
 | Pi low-voltage warning | One event logged; 3 A charger |
-| Whine, no movement | Not fully explained. `RPWM` was on the wrong pin and a cell was loose |
+| Whine, no movement | Turned after swapping boards, with `RPWM` on the right pin (it had been on pin 14, a ground pin) and the loose cell reseated. Exact cause not isolated |
 | Odd voltage readings (0.45 V, 12 V on both motor terminals) | **Unreliable**: loose cell, then the multimeter broke |
 
 The ramp test drives forward only, so its "no movement" says nothing about the battery.
 
 ## 7. To do
 
-1. Turn one motor; set `invert_right` if it spins the wrong way.
+1. ~~Turn one motor~~ done. `invert_right` set to `True`; confirm on the car.
 2. Get a fuse and a multimeter.
 3. Wire the second board and motor, with supervision.
 4. Run `main.py --real`, then `--real --drive` with the wheels up.
