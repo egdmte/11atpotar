@@ -138,6 +138,7 @@ Pipeline: `Camera -> Perception -> Planner -> Controller -> MotorDriver`, wired 
 | Pi low-voltage warning | One event logged; 3 A charger |
 | Whine, no movement | Turned after swapping boards, with `RPWM` on the right pin (it had been on pin 14, a ground pin) and the loose cell reseated. Exact cause not isolated |
 | Odd voltage readings (0.45 V, 12 V on both motor terminals) | **Unreliable**: loose cell, then the multimeter broke |
+| Jumper wires slipped off the header too easily | Replaced the whole set with new, tighter jumpers before the 2026-12-19 session. Old loose jumpers likely caused some of the early odd readings |
 | Both motors stopped mid-session, 12 V measured, then 0.4 V (2026-12-19) | One cell not pressed into its contact. Fixed with a non-conductive spacer. Note the 0.45 V of 2026-12-12 was probably the same slot |
 
 The ramp test drives forward only, so its "no movement" says nothing about the battery.
