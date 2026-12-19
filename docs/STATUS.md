@@ -107,7 +107,7 @@ Pipeline: `Camera -> Perception -> Planner -> Controller -> MotorDriver`, wired 
 | File | What it does | State |
 |---|---|---|
 | `main.py` | Entry point, `--real` and `--drive` flags | Working in dry run |
-| `otonom/config.py` | All settings and pin numbers | `max_speed = 0.8`, `max_duty = 0.5` (40 % driving power) |
+| `otonom/config.py` | All settings and pin numbers. Values, history and plans: [`CONFIG.md`](CONFIG.md) | `max_speed = 0.8`, `max_duty = 0.5` (40 % driving power) |
 | `otonom/types.py` | Data passed between stages | Done |
 | `otonom/hardware/camera.py` | `fake` / `usb` / `csi` switch | Not tested with a real camera; `usb` needs OpenCV |
 | `otonom/hardware/motor_driver.py` | Dry-run and BTS7960 drivers, left/right mixing, watchdog | Tested on mock pins |
@@ -156,3 +156,4 @@ The ramp test drives forward only, so its "no movement" says nothing about the b
 6. Install pytest and run the whole suite. `tests/test_camera.py` has never run.
 7. Lane detection, then obstacle detection.
 8. ~~Make the first git commit~~ done.
+9. Web config tool to replace `dymtal.avartech.net` (separate session). Requirements in [`CONFIG.md`](CONFIG.md) section 5.

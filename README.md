@@ -1,6 +1,7 @@
 # otonom_arac_2026
 
 Current state, wiring and open items: [`docs/STATUS.md`](docs/STATUS.md).
+Config values, their history and plans: [`docs/CONFIG.md`](docs/CONFIG.md).
 
 Pipeline: `Camera -> Perception -> Planner -> Controller -> MotorDriver` (wired in `otonom/car.py`).
 
