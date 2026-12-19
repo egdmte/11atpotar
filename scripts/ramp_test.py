@@ -3,6 +3,8 @@
     python3 -m scripts.ramp_test --only right      # wheels off the ground!
 
 This deliberately ignores Config.max_duty, so it can go up to 100 %.
+"Forward" means car-forward: it honours invert_<side>, so with invert_right = True
+the right side is driven through LPWM, not RPWM.
 """
 import argparse
 import time

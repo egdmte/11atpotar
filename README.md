@@ -8,7 +8,7 @@ Pipeline: `Camera -> Perception -> Planner -> Controller -> MotorDriver` (wired 
 |---|---|---|
 | Config | `otonom/config.py` | tune values |
 | Camera | `otonom/hardware/camera.py` | fake/usb/csi switch via `Config.camera_type` (usb needs opencv) |
-| Motors | `otonom/hardware/motor_driver.py` | `RealMotorDriver` for 2x BTS7960 written, tested on mock pins; right motor turns both ways on real hardware; left not wired yet |
+| Motors | `otonom/hardware/motor_driver.py` | `RealMotorDriver` for 2x BTS7960 written, tested on mock pins; both motors turn both ways on real hardware (shared battery, 2026-12-19) |
 | Lanes | `otonom/perception/lane_detector.py` | TODO |
 | Obstacles | `otonom/perception/obstacle_detector.py` | TODO |
 | Planning | `otonom/planning/planner.py` | basic stub |
@@ -16,7 +16,7 @@ Pipeline: `Camera -> Perception -> Planner -> Controller -> MotorDriver` (wired 
 
 Run:
 - `python main.py` - dry run, commands are only logged
-- `python -m scripts.bench_motors` - spin each wheel alone at 15% power by default (wheels off the ground!)
+- `python -m scripts.bench_motors` - spin each wheel alone at 35% power by default (capped by `max_duty`) (wheels off the ground!)
 - `python main.py --real` - real motor driver, but the car still stays still
 - `python main.py --real --drive` - real motors and driving enabled
 

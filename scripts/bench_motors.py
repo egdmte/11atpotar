@@ -17,7 +17,7 @@ from otonom.config import Config
 from otonom.hardware.motor_driver import BTS7960Channel
 from otonom.hardware.shutdown import stop_on_signals
 
-TEST_DUTY = 0.35     # 15 % power: slow and safe
+TEST_DUTY = 0.35     # 35 % power by default; always capped by Config.max_duty
 SPIN_SECONDS = 1.5
 PAUSE_SECONDS = 1.0
 
@@ -27,7 +27,7 @@ def bench(channels: dict, duty: float = TEST_DUTY, spin_s: float = SPIN_SECONDS,
     """Spin each channel forward then reverse, one at a time."""
     for name, ch in channels.items():
         for label in directions:
-            speed = duty if label == "FORWARD" else -duty     # FORWARD = RPWM, REVERSE = LPWM
+            speed = duty if label == "FORWARD" else -duty     # FORWARD = car forward; invert_<side> picks RPWM or LPWM
             print(f"  {name} wheel: {label} ...")
             ch.set(speed)
             time.sleep(spin_s)
@@ -40,7 +40,7 @@ def main() -> None:
     parser.add_argument("--only", choices=("left", "right"), help="test just one motor")
     parser.add_argument("--duty", type=float, default=TEST_DUTY,
                         help="motor power 0..1 (limited by Config.max_duty)")
-    parser.add_argument("--reverse-only", action="store_true", help="drive only LPWM")
+    parser.add_argument("--reverse-only", action="store_true", help="drive only in reverse (LPWM, or RPWM if inverted)")
     args = parser.parse_args()
     if not 0 < args.duty <= 1:
         parser.error("--duty must be above 0 and at most 1")
@@ -52,7 +52,7 @@ def main() -> None:
     print(f"- Testing: {', '.join(sides)}. Each wheel spins {'in reverse only' if args.reverse_only else 'forward then reverse'} at {duty:.0%} power for {SPIN_SECONDS}s.")
     print("- The car must be lifted so no wheel touches the ground.")
     print("- Keep your hand on the kill switch. Ctrl-C stops everything.")
-    if input("Type YES to start: ").strip() != "YES":
+    if input("Type YES to start: ").strip().upper() != "YES":   # yes / Yes / YES all accepted
         print("Cancelled. Nothing was powered.")
         return
 

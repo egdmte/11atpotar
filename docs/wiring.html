@@ -179,12 +179,13 @@
 
   <table>
     <tr><th>Signal</th><th>Left board</th><th>Right board</th></tr>
-    <tr><td>RPWM (forward speed)</td><td>GPIO 12</td><td>GPIO 18</td></tr>
-    <tr><td>LPWM (reverse speed)</td><td>GPIO 13</td><td>GPIO 19</td></tr>
-    <tr><td>R_EN</td><td>GPIO 5</td><td>GPIO 6</td></tr>
-    <tr><td>L_EN</td><td>GPIO 16</td><td>GPIO 26</td></tr>
-    <tr><td>VCC</td><td>Pi 3.3 V</td><td>Pi 3.3 V</td></tr>
-    <tr><td>GND (signal side)</td><td>Pi GND</td><td>Pi GND</td></tr>
+    <tr><td colspan="3"><i>GPIO number (physical header pin). Any Pi GND pin works: 6, 9, 14, 20, 25, 30, 34, 39.</i></td></tr>
+    <tr><td>RPWM (forward speed)</td><td>GPIO 12 (pin 32)</td><td>GPIO 18 (pin 12)</td></tr>
+    <tr><td>LPWM (reverse speed)</td><td>GPIO 13 (pin 33)</td><td>GPIO 19 (pin 35)</td></tr>
+    <tr><td>R_EN</td><td>GPIO 5 (pin 29)</td><td>GPIO 6 (pin 31)</td></tr>
+    <tr><td>L_EN</td><td>GPIO 16 (pin 36)</td><td>GPIO 26 (pin 37)</td></tr>
+    <tr><td>VCC</td><td>Pi 3.3 V (pin 17)</td><td>Pi 3.3 V (pin 1)</td></tr>
+    <tr><td>GND (signal side)</td><td>Pi GND (pin 34)</td><td>Pi GND (pin 39)</td></tr>
     <tr><td>B+ / B-</td><td>+12 V / GND rail</td><td>+12 V / GND rail</td></tr>
     <tr><td>M+ / M-</td><td>left motor</td><td>right motor</td></tr>
   </table>

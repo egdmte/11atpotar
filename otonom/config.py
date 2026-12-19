@@ -12,7 +12,7 @@ class Config:
     camera_index: int = 0
     frame_width: int = 640
     frame_height: int = 480
-    max_speed: float = 0.3          # keep low while testing
+    max_speed: float = 0.8          # x max_duty = driving power (0.8 x 0.5 = 40 %). Motors need ~30 % to turn
     safe_distance_m: float = 0.5
     steering_pid: tuple = (0.8, 0.0, 0.1)   # Kp, Ki, Kd - TODO tune
 
@@ -28,10 +28,10 @@ class Config:
     right_lpwm: int = 19
     right_r_en: int = 6
     right_l_en: int = 26
-    invert_left: bool = False       # flip if a wheel spins the wrong way
+    invert_left: bool = True      # left motor turned backwards on the car
     invert_right: bool = True     # right motor turned backwards on the car
     pwm_hz: int = 1000              # BTS7960 handles up to ~25 kHz; lgpio software PWM prefers lower
-    max_duty: float = 0.4           # hard cap on motor power, 0..1. Raise slowly.
+    max_duty: float = 0.5           # hard cap on motor power, 0..1. Raise slowly (was 0.4 until 2026-12-19).
     steering_gain: float = 1.0      # how strongly steering differs left/right wheels
     command_timeout_s: float = 0.5  # no command for this long -> motors stop
 

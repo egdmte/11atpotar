@@ -11,6 +11,8 @@ from otonom.types import Command
 
 
 def _make(**kw):
+    kw.setdefault("invert_left", False)    # tests check raw RPWM/LPWM, independent of how the car is wired
+    kw.setdefault("invert_right", False)
     return RealMotorDriver(Config(dry_run=False, **kw))
 
 

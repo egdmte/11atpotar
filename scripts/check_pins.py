@@ -4,6 +4,9 @@ TURN THE MOTOR BATTERY OFF (kill switch) before running this: it drives the
 signals at 100 %, so a powered motor would run at full speed.
 
     python3 -m scripts.check_pins --only left     # or: --only right
+
+It ignores invert_left / invert_right on purpose: it tests the raw pins, so the first
+phase is always RPWM and the second always LPWM.
 """
 import argparse
 import time

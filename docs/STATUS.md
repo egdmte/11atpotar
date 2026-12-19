@@ -1,23 +1,37 @@
-# Project status and notes (as of 2026-12-12)
+# Project status and notes (as of 2026-12-19)
 
-**Özet (TR):** Sağ motor artık iki yöne de dönüyor (%30 güç, ikinci sürücü kartı). Sıradaki adım yönü
-kontrol etmek ve ikinci motoru bağlamak.
+**Özet (TR):** Batarya iki karta lehimlenerek bölündü; iki motor da aynı bataryayla iki yöne dönüyor
+(%30 güç). Yönler ayarlandı (`invert_left = True`, `invert_right = True`). `main.py --real --drive` %40 güçle
+çalıştı; araç yerde kısa bir mesafe neredeyse düz gitti. Sıradaki adım Pi'yi araçtan beslemek.
 
 ## 1. Where we are
 
-**The right motor turns in both directions** at 30% power, on the second BTS7960 board (3S pack).
+**Both motors turn in both directions** at 30% power, each on its own BTS7960 board, both powered
+from the 3S pack at once. The battery split (`B+` / `B-` to both boards) was soldered on 2026-12-19
+and the full bench test (`bench_motors --duty 0.3`, both sides) passed the same day.
 
 | Confirmed | Still open |
 |---|---|
-| Pi, code, driver, battery and right motor work together | Confirm "FORWARD" now moves the right wheel forward (`invert_right = True`) |
-| Stopping or killing a script releases the pins (not `kill -9` or power loss) | Left motor, not wired yet |
-| Forward and reverse both work on the right side | Whether the first board is faulty (never retested with good wiring) |
+| Pi, code, drivers, battery and both motors work together on the shared battery | Fuse still missing: the split is soldered without one |
+| Stopping or killing a script releases the pins (not `kill -9` or power loss) | Longer floor run: needs untethered Pi power (to-do 5) and more space |
+| First floor run at 40 %: short distance, mostly straight, Ctrl-C stops it (2026-12-19) | Whether it pulls to one side over a longer run |
+| `main.py --real --drive` at 40 %: both wheels turn forward steadily, wheels up (2026-12-19) | |
+| `main.py --real` runs and the car stays still, Ctrl-C exits cleanly (2026-12-19) | |
+| Forward and reverse both work on each side; "FORWARD" turns both wheels forward (`invert_left = True`, `invert_right = True`, 2026-12-19) | Left board signal pins measured at the board? (not recorded) |
+| All 8 left/right signal wires are connected; left pins verified driven on the Pi | |
 
-**Next action:** run the right motor once and confirm "FORWARD" now turns the wheel forward.
+**Next action:** `--drive` works on the floor too (short, tethered run on 2026-12-19, mostly straight).
+For longer runs, power the Pi from the car (5 V, 5 A converter, to-do 5). Until then, keep runs short,
+someone holding the kill switch and the charger cable:
 
 ```
-python3 -m scripts.bench_motors --only right --duty 0.3
+python3 main.py --real --drive
 ```
+
+Driving power is `max_speed` x `max_duty` = 0.8 x 0.5 = **40 %** (raised on 2026-12-19 from
+0.3 x 0.4 = 12 %, which was below the ~30 % the motors need to turn). Both wheels should now turn
+in `--drive`. Keep the wheels up and a hand on the kill switch: the perception stubs always say
+"clear", so the car would drive straight ahead and never stop by itself.
 
 ## 2. Hardware
 
@@ -26,11 +40,11 @@ python3 -m scripts.bench_motors --only right --duty 0.3
 | Computer | Raspberry Pi 5, on a wall charger that negotiates only 3 A (the official supply is 5 A) |
 | Motors | 2x JGB37-520, 12 V, 900 rpm. Rear wheels driven, front wheels free (steering by speed difference) |
 | Drivers | 2x BTS7960 (IBT-2), one per motor |
-| Battery | 3S 18650 pack (about 11-12.6 V). One cell was loose on 2026-12-12 |
+| Battery | 3S 18650 pack (about 11-12.6 V). **One holder slot has a weak contact**: its cell needs a non-conductive spacer behind it (spring end), taped in place. Without it the pack reads about 0.4 V and nothing moves (2026-12-19). Replace the holder when possible. No BMS known |
 | Buck converter | `HW-674`, set to 5.1 V. Probably LM2596-class (about 2 A). Not in use |
 | Missing | Fuse (10 A inline), working multimeter |
 
-Only one motor is wired at the moment (right side). The second one is to be connected later, with supervision.
+Both boards and motors are wired, and the battery is split to both boards (soldered splices, see [`soldering.html`](soldering.html)).
 
 ## 3. Wiring
 
@@ -47,6 +61,34 @@ Diagram: [`wiring.html`](wiring.html). Numbers below are **GPIO (physical header
 
 Power: battery `+` (through fuse and kill switch) to `B+`, battery `-` to `B-`, motor to `M+` / `M-`.
 To power both boards, split `+` after the kill switch and chain `-` from board 1 to board 2.
+
+### Wiring the second (left) board
+
+The code already drives it (`left_*` pins in `otonom/config.py`); only the wires are missing.
+The pins were checked on the Pi on 2026-12-19: none is claimed by an overlay or another device.
+
+| Left board pin | Pi physical pin | GPIO | Neighbours on the header |
+|---|---|---|---|
+| `RPWM` | **32** | 12 | inner row, next to pin 34 (GND) |
+| `LPWM` | **33** | 13 | outer row, between 31 (right `R_EN`) and 35 (right `LPWM`) |
+| `R_EN` | **29** | 5 | outer row, above 31 (right `R_EN`) |
+| `L_EN` | **36** | 16 | inner row, next to 34 (GND) |
+| `VCC` | **17** (3.3 V) | - | pin 1 stays with the right board |
+| `GND` | **34** | - | any GND works (6, 9, 14, 20, 25, 30, 34, 39) |
+| `R_IS`, `L_IS` | not connected | - | |
+
+Pins 29 to 37 are crowded and shared with the right board (31, 35, 37): count from pin 1 and check
+each wire twice. On 2026-12-12 a wire one pin off (on pin 14, a GND) cost a whole session.
+
+Steps, with supervision and the motor battery **off**:
+
+1. Wire the six signal pins above. Leave `B+` / `B-` / `M+` / `M-` for later.
+2. `python3 -m scripts.check_pins --only left`, measure at the board against board GND.
+3. Battery off: connect `B+` / `B-` (thick wire, after the fuse and kill switch) and the left motor to `M+` / `M-`.
+4. Wheels up, battery on: `python3 -m scripts.bench_motors --only left --duty 0.3`.
+5. If "FORWARD" turns the left wheel backwards, set `invert_left = True` in `otonom/config.py`
+   (or swap `M+` / `M-`), then run step 4 again.
+6. Both wheels: `python3 -m scripts.bench_motors --duty 0.3`.
 
 ## 4. Safety rules
 
@@ -65,7 +107,7 @@ Pipeline: `Camera -> Perception -> Planner -> Controller -> MotorDriver`, wired 
 | File | What it does | State |
 |---|---|---|
 | `main.py` | Entry point, `--real` and `--drive` flags | Working in dry run |
-| `otonom/config.py` | All settings and pin numbers | `max_duty = 0.4` |
+| `otonom/config.py` | All settings and pin numbers | `max_speed = 0.8`, `max_duty = 0.5` (40 % driving power) |
 | `otonom/types.py` | Data passed between stages | Done |
 | `otonom/hardware/camera.py` | `fake` / `usb` / `csi` switch | Not tested with a real camera; `usb` needs OpenCV |
 | `otonom/hardware/motor_driver.py` | Dry-run and BTS7960 drivers, left/right mixing, watchdog | Tested on mock pins |
@@ -81,7 +123,7 @@ Pipeline: `Camera -> Perception -> Planner -> Controller -> MotorDriver`, wired 
 | `python3 main.py` | Dry run, only logs |
 | `python3 main.py --real` | Real driver, car stays still |
 | `python3 main.py --real --drive` | Real motors and driving. Wheels up |
-| `python3 -m scripts.bench_motors --only right --duty 0.3` | Forward then reverse, capped by `max_duty`. `--reverse-only` also exists |
+| `python3 -m scripts.bench_motors --only right --duty 0.3` | Forward then reverse (default 35 %), capped by `max_duty`. `--reverse-only` also exists |
 | `python3 -m scripts.check_pins --only right` | Holds signals for a multimeter. **Motor battery off** |
 | `python3 -m scripts.ramp_test --only right` | Forward only, 50 to 100%. **Ignores the safety cap** |
 
@@ -96,22 +138,20 @@ Pipeline: `Camera -> Perception -> Planner -> Controller -> MotorDriver`, wired 
 | Pi low-voltage warning | One event logged; 3 A charger |
 | Whine, no movement | Turned after swapping boards, with `RPWM` on the right pin (it had been on pin 14, a ground pin) and the loose cell reseated. Exact cause not isolated |
 | Odd voltage readings (0.45 V, 12 V on both motor terminals) | **Unreliable**: loose cell, then the multimeter broke |
+| Both motors stopped mid-session, 12 V measured, then 0.4 V (2026-12-19) | One cell not pressed into its contact. Fixed with a non-conductive spacer. Note the 0.45 V of 2026-12-12 was probably the same slot |
 
 The ramp test drives forward only, so its "no movement" says nothing about the battery.
+"Forward" follows `invert_<side>`: with `invert_right = True` the right side uses `LPWM`.
+`check_pins` ignores the invert flags and always tests `RPWM` first, then `LPWM`.
 
 ## 7. To do
 
 1. ~~Turn one motor~~ done. `invert_right` set to `True`; confirm on the car.
 2. Get a fuse and a multimeter.
-3. Wire the second board and motor, with supervision.
-4. Run `main.py --real`, then `--real --drive` with the wheels up.
+3. ~~Wire the second board and motor~~ done 2026-12-19: signal wires, battery split soldered, both wheels turn.
+4. ~~Run `main.py --real`, then `--real --drive` with the wheels up~~ done 2026-12-19, both wheels
+   forward at 40 %. Before each session, check the spacer cell doesn't move and nothing gets warm.
 5. Fix Pi power for untethered driving (5 V, 5 A converter).
 6. Install pytest and run the whole suite. `tests/test_camera.py` has never run.
 7. Lane detection, then obstacle detection.
-8. Make the first git commit (there are **none yet**):
-
-```
-git config user.name "Your Name"
-git config user.email "you@example.com"
-git add -A && git commit -m "Scaffold, BTS7960 driver, bench tests"
-```
+8. ~~Make the first git commit~~ done.
