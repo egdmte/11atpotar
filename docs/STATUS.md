@@ -122,6 +122,7 @@ Pipeline: `Camera -> Perception -> Planner -> Controller -> MotorDriver`, wired 
 | `otonom/perception/` | Lane and obstacle detection | **Stubs**, always "clear" |
 | `otonom/planning/planner.py` | Stop or drive | Stops unless driving is enabled |
 | `otonom/control/` | Steering PID | Untuned |
+| `otonom/m3th.py` | Easy helper: `arm`, `drive`, `forward`, `turn`, `spin`, `stop`, `bench`, `check_wiring`, `camera`, `snapshot`, `status`. Dry run until `arm()`; over-limit calls refused unless `force=True, reason=...` (logged to `logs/m3th.log`) | Tested on mock pins; `check_wiring` run on the car (all ok, 2026-12-26); driving through it not tried on the car yet |
 
 ### Commands
 
@@ -130,11 +131,15 @@ Pipeline: `Camera -> Perception -> Planner -> Controller -> MotorDriver`, wired 
 | `python3 main.py` | Dry run, only logs, car stopped |
 | `python3 main.py --drive` | **Real motors and driving.** Wheels up |
 | `python3 main.py --drive --dry-run` | Driving, but commands only logged (no hardware) |
+| `python3 main.py debug wiring [--only left]` | Drives each motor pin high and low, one at a time, and reads it back. Finds shorts to GND / 3.3 V (like the `L_EN` fault). Motors can't move. Can't see a wire that is simply off |
 | `python3 main.py debug pins --only right [--hold 15]` | Holds signals for a multimeter. **Motor battery off** |
 | `python3 main.py debug bench --only right --duty 0.3` | Forward then reverse (default 35 %), capped by `max_duty`. `--reverse-only` also exists |
 | `python3 main.py debug turn --spin` | Right turn, left turn, then spin both ways, through the real driver (mixing, cap, watchdog). Wheels up. `--steering` sets how sharp; above ~0.2 the inner wheel drops below 30 % and stops |
 | `python3 -m scripts.ramp_test --only right` | Forward only, 50 to 100%. **Ignores the safety cap**, so it is kept out of `main.py debug` on purpose |
 | `pinctrl get 5,12,13,16` | Reads the left pins on the Pi while `debug pins` holds them. `dh ... \| lo` = driven high but pulled low: a short to GND |
+
+From Python: `from otonom import m3th`, then e.g. `m3th.arm(); m3th.turn("right", 1.5)`.
+See the top of `otonom/m3th.py`.
 
 `main.py --help` and `main.py debug <tool> --help` list every option. The old
 `python3 -m scripts.check_pins` / `bench_motors` / `turn_test` forms still work. `--real` is gone.
