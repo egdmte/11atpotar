@@ -1,8 +1,10 @@
-# Project status and notes (as of 2026-12-19)
+# Project status and notes (as of 2026-12-26)
 
 **Özet (TR):** Batarya iki karta lehimlenerek bölündü; iki motor da aynı bataryayla iki yöne dönüyor
 (%30 güç). Yönler ayarlandı (`invert_left = True`, `invert_right = True`). `main.py --real --drive` %40 güçle
-çalıştı; araç yerde kısa bir mesafe neredeyse düz gitti. Sıradaki adım Pi'yi araçtan beslemek.
+çalıştı; araç yerde kısa bir mesafe neredeyse düz gitti. 2026-12-26: sol kart `L_EN`'i içeriden
+toprağa kısa devre yapıyordu, kart değiştirildi; sol GND pin 25'e taşındı. Dönüşler (`turn_test`) çalışıyor.
+Sıradaki adım Pi'yi araçtan beslemek.
 
 ## 1. Where we are
 
@@ -15,10 +17,11 @@ and the full bench test (`bench_motors --duty 0.3`, both sides) passed the same 
 | Pi, code, drivers, battery and both motors work together on the shared battery | Fuse still missing: the split is soldered without one |
 | Stopping or killing a script releases the pins (not `kill -9` or power loss) | Longer floor run: needs untethered Pi power (to-do 5) and more space |
 | First floor run at 40 %: short distance, mostly straight, Ctrl-C stops it (2026-12-19) | Whether it pulls to one side over a longer run |
-| `main.py --real --drive` at 40 %: both wheels turn forward steadily, wheels up (2026-12-19) | |
+| `main.py --real --drive` at 40 %: both wheels turn forward steadily, wheels up (2026-12-19, again 2026-12-26) | |
+| Turns: right, left and spin in place both ways (`turn_test --spin`, wheels up, 2026-12-26) | Turns on the floor |
 | `main.py --real` runs and the car stays still, Ctrl-C exits cleanly (2026-12-19) | |
-| Forward and reverse both work on each side; "FORWARD" turns both wheels forward (`invert_left = True`, `invert_right = True`, 2026-12-19) | Left board signal pins measured at the board? (not recorded) |
-| All 8 left/right signal wires are connected; left pins verified driven on the Pi | |
+| Forward and reverse both work on each side; "FORWARD" turns both wheels forward (`invert_left = True`, `invert_right = True`, 2026-12-19; again on the new left board, 2026-12-26) | Right board pins not read back since the rewire (it runs fine) |
+| All signal wires redone 2026-12-26; left pins read back correctly with `pinctrl` while `check_pins` held them | |
 
 **Next action:** `--drive` works on the floor too (short, tethered run on 2026-12-19, mostly straight).
 For longer runs, power the Pi from the car (5 V, 5 A converter, to-do 5). Until then, keep runs short,
@@ -42,7 +45,8 @@ in `--drive`. Keep the wheels up and a hand on the kill switch: the perception s
 | Drivers | 2x BTS7960 (IBT-2), one per motor |
 | Battery | 3S 18650 pack (about 11-12.6 V). **One holder slot has a weak contact**: its cell needs a non-conductive spacer behind it (spring end), taped in place. Without it the pack reads about 0.4 V and nothing moves (2026-12-19). Replace the holder when possible. No BMS known |
 | Buck converter | `HW-674`, set to 5.1 V. Probably LM2596-class (about 2 A). Not in use |
-| Missing | Fuse (10 A inline), working multimeter |
+| Missing | Fuse (10 A inline), working multimeter (it worked again briefly, then broke on 2026-12-26) |
+| Spare | The old left BTS7960 board: **faulty**, `L_EN` shorted to GND inside. Keep it marked, don't reuse |
 
 Both boards and motors are wired, and the battery is split to both boards (soldered splices, see [`soldering.html`](soldering.html)).
 
@@ -57,7 +61,7 @@ Diagram: [`wiring.html`](wiring.html). Numbers below are **GPIO (physical header
 | `R_EN` | GPIO 5 (pin 29) | GPIO 6 (pin 31) |
 | `L_EN` | GPIO 16 (pin 36) | GPIO 26 (pin 37) |
 | `VCC` | 3.3 V (pin 1 or 17) | 3.3 V (pin 1 or 17) |
-| `GND` | any Pi GND | any Pi GND |
+| `GND` | GND (pin 25) | GND (pin 39) |
 
 Power: battery `+` (through fuse and kill switch) to `B+`, battery `-` to `B-`, motor to `M+` / `M-`.
 To power both boards, split `+` after the kill switch and chain `-` from board 1 to board 2.
@@ -69,12 +73,12 @@ The pins were checked on the Pi on 2026-12-19: none is claimed by an overlay or 
 
 | Left board pin | Pi physical pin | GPIO | Neighbours on the header |
 |---|---|---|---|
-| `RPWM` | **32** | 12 | inner row, next to pin 34 (GND) |
+| `RPWM` | **32** | 12 | inner row, next to pin 34 (GND, unused) |
 | `LPWM` | **33** | 13 | outer row, between 31 (right `R_EN`) and 35 (right `LPWM`) |
 | `R_EN` | **29** | 5 | outer row, above 31 (right `R_EN`) |
-| `L_EN` | **36** | 16 | inner row, next to 34 (GND) |
+| `L_EN` | **36** | 16 | inner row, next to 34 (GND, unused) |
 | `VCC` | **17** (3.3 V) | - | pin 1 stays with the right board |
-| `GND` | **34** | - | any GND works (6, 9, 14, 20, 25, 30, 34, 39) |
+| `GND` | **25** | - | Moved from 34 on 2026-12-26: a GND jumper on 34 that slips off can touch pin 36 (`L_EN`). Keep GND wires away from signal pins |
 | `R_IS`, `L_IS` | not connected | - | |
 
 Pins 29 to 37 are crowded and shared with the right board (31, 35, 37): count from pin 1 and check
@@ -126,6 +130,8 @@ Pipeline: `Camera -> Perception -> Planner -> Controller -> MotorDriver`, wired 
 | `python3 -m scripts.bench_motors --only right --duty 0.3` | Forward then reverse (default 35 %), capped by `max_duty`. `--reverse-only` also exists |
 | `python3 -m scripts.check_pins --only right` | Holds signals for a multimeter. **Motor battery off** |
 | `python3 -m scripts.ramp_test --only right` | Forward only, 50 to 100%. **Ignores the safety cap** |
+| `python3 -m scripts.turn_test --spin` | Right turn, left turn, then spin both ways, through the real driver (mixing, cap, watchdog). Wheels up. `--steering` sets how sharp; above ~0.2 the inner wheel drops below 30 % and stops |
+| `pinctrl get 5,12,13,16` | Reads the left pins on the Pi while `check_pins` holds them. `dh ... \| lo` = driven high but pulled low: a short to GND |
 
 ## 6. What went wrong, and what we learned
 
@@ -139,6 +145,7 @@ Pipeline: `Camera -> Perception -> Planner -> Controller -> MotorDriver`, wired 
 | Whine, no movement | Turned after swapping boards, with `RPWM` on the right pin (it had been on pin 14, a ground pin) and the loose cell reseated. Exact cause not isolated |
 | Odd voltage readings (0.45 V, 12 V on both motor terminals) | **Unreliable**: loose cell, then the multimeter broke |
 | Jumper wires slipped off the header too easily | Replaced the whole set with new, tighter jumpers before the 2026-12-19 session. Old loose jumpers likely caused some of the early odd readings |
+| Left motor silent, battery fine, right motor fine (2026-12-26) | `pinctrl` showed GPIO 16 (`L_EN`) **driven high but reading low**. Pi pin fine (high with nothing on it), jumper fine (high with its board end loose): the **left board shorted `L_EN` to GND inside**. With `L_EN` low the board never switches on, so no sound. Board replaced, works. The left GND jumper had also come off pin 34; GND moved to pin 25 |
 | Both motors stopped mid-session, 12 V measured, then 0.4 V (2026-12-19) | One cell not pressed into its contact. Fixed with a non-conductive spacer. Note the 0.45 V of 2026-12-12 was probably the same slot |
 
 The ramp test drives forward only, so its "no movement" says nothing about the battery.
