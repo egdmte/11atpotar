@@ -1,4 +1,4 @@
-# otonom_arac_2026
+# otonom_arac_2027
 
 Current state, wiring and open items: [`docs/STATUS.md`](docs/STATUS.md).
 Config values, their history and plans: [`docs/CONFIG.md`](docs/CONFIG.md).
