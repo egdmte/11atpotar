@@ -16,10 +16,12 @@ Pipeline: `Camera -> Perception -> Planner -> Controller -> MotorDriver` (wired 
 | Control | `otonom/control/controller.py`, `pid.py` | basic stub, tune PID |
 
 Run:
-- `python main.py` - dry run, commands are only logged
-- `python -m scripts.bench_motors` - spin each wheel alone at 35% power by default (capped by `max_duty`) (wheels off the ground!)
-- `python main.py --real` - real motor driver, but the car still stays still
-- `python main.py --real --drive` - real motors and driving enabled
+- `python3 main.py` - dry run, commands are only logged, car stopped
+- `python3 main.py --drive` - **real motors and driving** (wheels off the ground!)
+- `python3 main.py --drive --dry-run` - driving, commands only logged
+- `python3 main.py debug pins --only left` - hold the signal pins for a meter (motor battery off)
+- `python3 main.py debug bench` - spin each wheel alone at 35% power by default, capped by `max_duty` (wheels up)
+- `python3 main.py debug turn --spin` - right/left turns and spins (wheels up)
 
 Test: `python -m pytest`
 

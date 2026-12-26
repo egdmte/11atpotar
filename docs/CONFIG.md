@@ -11,7 +11,7 @@ Keep it up to date: when a value in `config.py` changes, add a line to section 2
 | Setting | Value | Unit / range | Set by | Why this value |
 |---|---|---|---|---|
 | `loop_hz` | 20.0 | Hz | file | Control loop rate |
-| `dry_run` | True | bool | **`main.py --real`** sets False | Safe default: motors untouched |
+| `dry_run` | True | bool | **`main.py --drive`** sets False (unless `--dry-run`) | Safe default: motors untouched |
 | `enable_driving` | False | bool | **`main.py --drive`** sets True | Safe default: planner always says STOP |
 | `camera_type` | `"fake"` | `fake` / `usb` / `csi` | file | No real camera tested yet |
 | `camera_index` | 0 | int | file | For `usb` |
@@ -93,5 +93,5 @@ So the new tool should:
 4. **Keep history.** Each save records date, old value, new value and a reason, like section 2 here,
    so a bad change can be undone.
 5. **Show units and the safe range** next to each field, from section 1.
-6. **CLI flags still win.** `--real` and `--drive` stay command-line only, so a saved config can never
+6. **CLI flags still win.** `--drive` (and `--dry-run`) stay command-line only, so a saved config can never
    start the motors by itself.

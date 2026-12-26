@@ -4,7 +4,8 @@
 (%30 güç). Yönler ayarlandı (`invert_left = True`, `invert_right = True`). `main.py --real --drive` %40 güçle
 çalıştı; araç yerde kısa bir mesafe neredeyse düz gitti. 2026-12-26: sol kart `L_EN`'i içeriden
 toprağa kısa devre yapıyordu, kart değiştirildi; sol GND pin 25'e taşındı. Dönüşler (`turn_test`) çalışıyor.
-Sıradaki adım Pi'yi araçtan beslemek.
+Komutlar değişti: `--real` kaldırıldı, artık `main.py --drive` gerçek motorlarla sürer;
+testler `main.py debug pins|bench|turn`. Sıradaki adım Pi'yi araçtan beslemek.
 
 ## 1. Where we are
 
@@ -28,8 +29,10 @@ For longer runs, power the Pi from the car (5 V, 5 A converter, to-do 5). Until 
 someone holding the kill switch and the charger cable:
 
 ```
-python3 main.py --real --drive
+python3 main.py --drive
 ```
+
+(Since 2026-12-26 `--drive` alone means real motors; it used to be `--real --drive`.)
 
 Driving power is `max_speed` x `max_duty` = 0.8 x 0.5 = **40 %** (raised on 2026-12-19 from
 0.3 x 0.4 = 12 %, which was below the ~30 % the motors need to turn). Both wheels should now turn
@@ -87,12 +90,12 @@ each wire twice. On 2026-12-12 a wire one pin off (on pin 14, a GND) cost a whol
 Steps, with supervision and the motor battery **off**:
 
 1. Wire the six signal pins above. Leave `B+` / `B-` / `M+` / `M-` for later.
-2. `python3 -m scripts.check_pins --only left`, measure at the board against board GND.
+2. `python3 main.py debug pins --only left`, measure at the board against board GND.
 3. Battery off: connect `B+` / `B-` (thick wire, after the fuse and kill switch) and the left motor to `M+` / `M-`.
-4. Wheels up, battery on: `python3 -m scripts.bench_motors --only left --duty 0.3`.
+4. Wheels up, battery on: `python3 main.py debug bench --only left --duty 0.3`.
 5. If "FORWARD" turns the left wheel backwards, set `invert_left = True` in `otonom/config.py`
    (or swap `M+` / `M-`), then run step 4 again.
-6. Both wheels: `python3 -m scripts.bench_motors --duty 0.3`.
+6. Both wheels: `python3 main.py debug bench --duty 0.3`.
 
 ## 4. Safety rules
 
@@ -110,7 +113,7 @@ Pipeline: `Camera -> Perception -> Planner -> Controller -> MotorDriver`, wired 
 
 | File | What it does | State |
 |---|---|---|
-| `main.py` | Entry point, `--real` and `--drive` flags | Working in dry run |
+| `main.py` | Entry point: `--drive`, `--dry-run`, and `debug pins / bench / turn` (the hardware checks in `scripts/`) | Working; command line tested |
 | `otonom/config.py` | All settings and pin numbers. Values, history and plans: [`CONFIG.md`](CONFIG.md) | `max_speed = 0.8`, `max_duty = 0.5` (40 % driving power) |
 | `otonom/types.py` | Data passed between stages | Done |
 | `otonom/hardware/camera.py` | `fake` / `usb` / `csi` switch | Not tested with a real camera; `usb` needs OpenCV |
@@ -124,14 +127,17 @@ Pipeline: `Camera -> Perception -> Planner -> Controller -> MotorDriver`, wired 
 
 | Command | What it does |
 |---|---|
-| `python3 main.py` | Dry run, only logs |
-| `python3 main.py --real` | Real driver, car stays still |
-| `python3 main.py --real --drive` | Real motors and driving. Wheels up |
-| `python3 -m scripts.bench_motors --only right --duty 0.3` | Forward then reverse (default 35 %), capped by `max_duty`. `--reverse-only` also exists |
-| `python3 -m scripts.check_pins --only right` | Holds signals for a multimeter. **Motor battery off** |
-| `python3 -m scripts.ramp_test --only right` | Forward only, 50 to 100%. **Ignores the safety cap** |
-| `python3 -m scripts.turn_test --spin` | Right turn, left turn, then spin both ways, through the real driver (mixing, cap, watchdog). Wheels up. `--steering` sets how sharp; above ~0.2 the inner wheel drops below 30 % and stops |
-| `pinctrl get 5,12,13,16` | Reads the left pins on the Pi while `check_pins` holds them. `dh ... \| lo` = driven high but pulled low: a short to GND |
+| `python3 main.py` | Dry run, only logs, car stopped |
+| `python3 main.py --drive` | **Real motors and driving.** Wheels up |
+| `python3 main.py --drive --dry-run` | Driving, but commands only logged (no hardware) |
+| `python3 main.py debug pins --only right [--hold 15]` | Holds signals for a multimeter. **Motor battery off** |
+| `python3 main.py debug bench --only right --duty 0.3` | Forward then reverse (default 35 %), capped by `max_duty`. `--reverse-only` also exists |
+| `python3 main.py debug turn --spin` | Right turn, left turn, then spin both ways, through the real driver (mixing, cap, watchdog). Wheels up. `--steering` sets how sharp; above ~0.2 the inner wheel drops below 30 % and stops |
+| `python3 -m scripts.ramp_test --only right` | Forward only, 50 to 100%. **Ignores the safety cap**, so it is kept out of `main.py debug` on purpose |
+| `pinctrl get 5,12,13,16` | Reads the left pins on the Pi while `debug pins` holds them. `dh ... \| lo` = driven high but pulled low: a short to GND |
+
+`main.py --help` and `main.py debug <tool> --help` list every option. The old
+`python3 -m scripts.check_pins` / `bench_motors` / `turn_test` forms still work. `--real` is gone.
 
 ## 6. What went wrong, and what we learned
 
@@ -160,7 +166,8 @@ The ramp test drives forward only, so its "no movement" says nothing about the b
 4. ~~Run `main.py --real`, then `--real --drive` with the wheels up~~ done 2026-12-19, both wheels
    forward at 40 %. Before each session, check the spacer cell doesn't move and nothing gets warm.
 5. Fix Pi power for untethered driving (5 V, 5 A converter).
-6. Install pytest and run the whole suite. `tests/test_camera.py` has never run.
+6. ~~Install pytest and run the whole suite~~ done 2026-12-26: all 30 tests pass, `test_camera.py` included.
+   pytest is still not installed on the Pi itself (it ran from a temporary venv): see README setup.
 7. Lane detection, then obstacle detection.
 8. ~~Make the first git commit~~ done.
 9. Web config tool to replace `dymtal.avartech.net` (separate session). Requirements in [`CONFIG.md`](CONFIG.md) section 5.

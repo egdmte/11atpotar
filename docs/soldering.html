@@ -301,7 +301,7 @@ const steps=[
  {t:"Cool and tug",d:"Don't move it for about 10 seconds. Then pull hard on each of the three wires. If one comes out, reheat and redo it.",s:6},
  {t:"Shrink the sleeve",d:"Check no stray strand sticks out, slide the sleeve over the joint and heat it until it grips. Two layers on the + joint. Then do the − splice the same way with the black wires.",s:7},
  {t:"Into the screw terminals",d:"Red to B+, black to B− on both boards. Twist the strands; ferrules are best, since tinned ends loosen in screw terminals, so retighten after the first run if you tinned them. Check polarity twice.",s:6},
- {t:"Check, then power up",d:"With no working multimeter, check by eye. Then, wheels lifted and the switch still off, put the cells in, switch on and run:",cmd:"python3 -m scripts.bench_motors --duty 0.3",s:9}
+ {t:"Check, then power up",d:"With no working multimeter, check by eye. Then, wheels lifted and the switch still off, put the cells in, switch on and run:",cmd:"python3 main.py debug bench --duty 0.3",s:9}
 ];
 const checks=["No bare copper showing","+ and − can't touch anywhere","Every terminal tug-tested","Wheels off the ground","Cells in, switch still OFF"];
 const $=i=>document.getElementById(i);

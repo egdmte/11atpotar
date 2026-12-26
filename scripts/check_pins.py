@@ -3,7 +3,8 @@
 TURN THE MOTOR BATTERY OFF (kill switch) before running this: it drives the
 signals at 100 %, so a powered motor would run at full speed.
 
-    python3 -m scripts.check_pins --only left     # or: --only right
+    python3 main.py debug pins --only left     # or: --only right
+    (python3 -m scripts.check_pins --only left also works)
 
 It ignores invert_left / invert_right on purpose: it tests the raw pins, so the first
 phase is always RPWM and the second always LPWM.
@@ -16,11 +17,21 @@ from otonom.hardware.motor_driver import BTS7960Channel
 from otonom.hardware.shutdown import stop_on_signals
 
 
-def main() -> None:
-    parser = argparse.ArgumentParser(description="Hold signal pins on for multimeter checks.")
+DESCRIPTION = "Hold signal pins on for multimeter checks. Motor battery OFF."
+
+
+def add_args(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--only", choices=("left", "right"), required=True)
     parser.add_argument("--hold", type=float, help="seconds per phase (default: wait for Enter)")
-    args = parser.parse_args()
+
+
+def main(argv=None) -> None:
+    parser = argparse.ArgumentParser(description=DESCRIPTION)
+    add_args(parser)
+    cli(parser.parse_args(argv), parser)
+
+
+def cli(args: argparse.Namespace, parser: argparse.ArgumentParser) -> None:
     side = args.only
     cfg = Config()
     pins = {n: getattr(cfg, f"{side}_{n}") for n in ("rpwm", "lpwm", "r_en", "l_en")}

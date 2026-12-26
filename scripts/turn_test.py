@@ -2,9 +2,10 @@
 
 Run from the project folder, wheels off the ground first:
 
-    python3 -m scripts.turn_test                    # right turn, then left turn
-    python3 -m scripts.turn_test --spin             # also spin in place, right then left
-    python3 -m scripts.turn_test --steering 0.6     # sharper turns
+    python3 main.py debug turn                    # right turn, then left turn
+    python3 main.py debug turn --spin             # also spin in place, right then left
+    python3 main.py debug turn --steering 0.3     # sharper turns
+    (python3 -m scripts.turn_test also works)
 
 Commands go through RealMotorDriver, the same path as main.py --drive: left/right mixing,
 the max_duty cap and the watchdog all apply. steering > 0 turns right (left wheel faster).
@@ -63,13 +64,23 @@ def run(driver, plan, cfg: Config, seconds: float = SECONDS, pause_s: float = PA
         driver.stop()
 
 
-def main() -> None:
-    parser = argparse.ArgumentParser(description="Drive right and left turns, wheels up.")
+DESCRIPTION = "Drive right and left turns through the real driver. Wheels up."
+
+
+def add_args(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--throttle", type=float, default=THROTTLE, help="forward speed 0..1 (x max_duty)")
     parser.add_argument("--steering", type=float, default=STEERING, help="turn strength 0..1")
     parser.add_argument("--seconds", type=float, default=SECONDS, help="seconds per phase")
     parser.add_argument("--spin", action="store_true", help="also spin in place, right then left")
-    args = parser.parse_args()
+
+
+def main(argv=None) -> None:
+    parser = argparse.ArgumentParser(description=DESCRIPTION)
+    add_args(parser)
+    cli(parser.parse_args(argv), parser)
+
+
+def cli(args: argparse.Namespace, parser: argparse.ArgumentParser) -> None:
     if not 0 <= args.throttle <= 1:
         parser.error("--throttle must be 0..1")
     if not 0 < args.steering <= 1:
