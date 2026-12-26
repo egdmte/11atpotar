@@ -32,7 +32,7 @@ def _sent(monkeypatch):
 def test_not_armed_never_touches_motors(capsys):
     m3th.forward(1)
     assert m3th.status()["mode"] == "dry run"
-    assert "dry run" in capsys.readouterr().out
+    assert "arm the motors to apply" in capsys.readouterr().out
 
 
 def test_armed_drive_runs_then_stops(monkeypatch):
@@ -53,7 +53,7 @@ def test_disarm_goes_back_to_dry_run():
 # --- limits and the bypass ---
 
 def test_too_long_is_refused_then_forced_with_reason_and_logged():
-    with pytest.raises(m3th.Refused, match="limit"):
+    with pytest.raises(m3th.Refused, match="max. time"):
         m3th.forward(9)
     with pytest.raises(m3th.Refused, match="reason"):
         m3th.forward(9, force=True)

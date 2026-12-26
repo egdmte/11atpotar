@@ -25,6 +25,7 @@ import dataclasses
 import logging
 import re
 import subprocess
+import sys
 import threading
 import time
 from datetime import datetime
@@ -43,6 +44,16 @@ TURN_SHARP = 0.15       # default turn: inner wheel ~32 %, outer ~48 %
 PROJECT = Path(__file__).resolve().parent.parent
 LOG_FILE = PROJECT / "logs" / "m3th.log"
 RECORDINGS = PROJECT / "recordings"
+
+# Tawnt, the m3th guard bot. One face per mood.
+SMUG, EYE_ROLL, SLEEPY, ARMED = "[ ¬‿¬ ]", "[ ◔_◔ ]", "[ -_- ]ᶻ", "[ ►_◄ ]"
+_COLOR = {SMUG: "33;1", EYE_ROLL: "33;1", SLEEPY: "90", ARMED: "31;1"}
+
+
+def _say(face: str, msg: str) -> None:
+    """Print one m3th line with Tawnt's face (coloured on a terminal)."""
+    shown = f"\033[{_COLOR[face]}m{face}\033[0m" if sys.stdout.isatty() else face
+    print(f"{shown}  {msg}")
 
 
 class Refused(ValueError):
@@ -83,7 +94,7 @@ def arm() -> None:
             raise RuntimeError(f"Could not claim the motor pins ({e}). "
                                "Is another program (main.py --drive, a debug tool) running?") from e
         _s.cfg, _s.driver, _s.armed = cfg, driver, True
-        print(f"m3th: ARMED - real motors, power capped at {cfg.max_duty:.0%}")
+        _say(ARMED, f"The car is now armed.  (power capped at {cfg.max_duty:.0%})")
 
 
 def disarm() -> None:
@@ -94,7 +105,7 @@ def disarm() -> None:
         _s.driver.close()
         _s.cfg = dataclasses.replace(_s.cfg, dry_run=True)
         _s.driver, _s.armed = DryRunMotorDriver(), False
-        print("m3th: disarmed - dry run, motors released")
+        _say(SLEEPY, "See you then.")
 
 
 def _cleanup() -> None:
@@ -116,15 +127,16 @@ def _check(ok: bool, problem: str, force: bool, reason) -> None:
     if ok:
         return
     if not force:
-        raise Refused(f"{problem}. Pass force=True, reason='...' to do it anyway.")
+        raise Refused(f"{SMUG}  {problem} Add a reason.")
     if not reason or not str(reason).strip():
-        raise Refused(f"{problem}. force=True needs a reason='...' (it is logged).")
+        raise Refused(f"{SMUG}  Trust is broken once and for all. Add a reason to force commands.")
     entry = (datetime.now().isoformat(timespec="seconds"), problem, str(reason))
     _s.forced.append(entry)
     LOG_FILE.parent.mkdir(exist_ok=True)
     with LOG_FILE.open("a") as f:
         f.write(f"{entry[0]}  FORCED  {problem}  reason: {entry[2]}\n")
     log.warning("m3th FORCED: %s (reason: %s)", problem, reason)
+    _say(EYE_ROLL, f'Fine. Logged: "{reason}".')
 
 
 def _range(name: str, value: float, lo: float, hi: float) -> None:
@@ -150,11 +162,16 @@ def drive(throttle: float, steering: float = 0.0, seconds: float = 2.0, *,
     _range("steering", steering, -1, 1)
     if seconds <= 0:
         raise Refused(f"seconds must be above 0, got {seconds}")
-    _check(seconds <= MAX_SECONDS, f"{seconds} s is over the {MAX_SECONDS:.0f} s limit", force, reason)
+    _check(seconds <= MAX_SECONDS,
+           f"Configured max. time is {MAX_SECONDS:g} seconds, why do you need {seconds:g} seconds?",
+           force, reason)
 
     left, right = wheel_power(throttle, steering)
-    print(f"m3th: {label}: left {left:+.0%}, right {right:+.0%}, {seconds:g} s"
-          f"{'' if _s.armed else '  (dry run: call m3th.arm() for real motors)'}")
+    lr = f"{left:+.0%} to {right:+.0%} (L-R)"
+    if _s.armed:
+        _say(ARMED, f"The car is armed, {lr}")
+    else:
+        _say(SLEEPY, f"{lr} noted, arm the motors to apply")
     for side, p in (("left", left), ("right", right)):
         if 0 < abs(p) < START_POWER:
             print(f"      {side} wheel below {START_POWER:.0%}: it may not turn")
@@ -355,5 +372,4 @@ def settings() -> Config:
 
 def configure(**changes) -> None:
     """Always refused: pins, invert and power limits belong in otonom/config.py."""
-    raise Refused(f"can't change {', '.join(changes) or 'settings'} from m3th: edit otonom/config.py "
-                  "(or the web config tool, once it exists)")
+    raise Refused(f"{SMUG}  That's not possible here, use config.py.")
