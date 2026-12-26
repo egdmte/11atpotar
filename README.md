@@ -19,9 +19,25 @@ Run:
 - `python3 main.py` - dry run, commands are only logged, car stopped
 - `python3 main.py --drive` - **real motors and driving** (wheels off the ground!)
 - `python3 main.py --drive --dry-run` - driving, commands only logged
+- `python3 main.py debug wiring` - read back every motor pin to find shorts (motors can't move)
 - `python3 main.py debug pins --only left` - hold the signal pins for a meter (motor battery off)
 - `python3 main.py debug bench` - spin each wheel alone at 35% power by default, capped by `max_duty` (wheels up)
 - `python3 main.py debug turn --spin` - right/left turns and spins (wheels up)
+
+From Python, with safety checks (dry run until `arm()`):
+
+```python
+from otonom import m3th
+m3th.check_wiring()        # finds shorted pins
+m3th.arm()                 # real motors from here on - wheels up
+m3th.forward(2)            # drives 2 s, then stops by itself
+m3th.turn("right", 1.5)
+m3th.spin("left", 1)
+print(m3th.status())
+```
+
+Calls over the limits (e.g. more than 5 s) raise `m3th.Refused`; add `force=True, reason="..."`
+to go ahead, and it is logged to `logs/m3th.log`. Settings can't be changed from m3th.
 
 Test: `python -m pytest`
 

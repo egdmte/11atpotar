@@ -30,7 +30,7 @@ def test_dry_run_without_drive_is_refused():
         entry.main(["--dry-run"])
 
 
-@pytest.mark.parametrize("tool,module", [("pins", "check_pins"), ("bench", "bench_motors"), ("turn", "turn_test")])
+@pytest.mark.parametrize("tool,module", [("wiring", "check_wiring"), ("pins", "check_pins"), ("bench", "bench_motors"), ("turn", "turn_test")])
 def test_debug_tools_route_to_their_script(tool, module):
     extra = ["--only", "left"] if tool == "pins" else []
     a = _args("debug", tool, *extra)

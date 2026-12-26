@@ -4,8 +4,9 @@
     python3 main.py --drive              REAL motors AND driving (wheels off the ground first!)
     python3 main.py --drive --dry-run    driving, but commands are only logged (no hardware)
 
-Hardware checks (each asks for confirmation first):
+Hardware checks (pins, bench and turn ask for confirmation first):
 
+    python3 main.py debug wiring              read back every motor pin, finds shorts. Motors can't move
     python3 main.py debug pins --only left    hold the signal pins for a meter. Motor battery OFF
     python3 main.py debug bench               each wheel forward then reverse. Wheels up
     python3 main.py debug turn --spin         right / left turns and spins. Wheels up
@@ -15,9 +16,10 @@ scripts/ramp_test.py ignores the power cap, so it is left out of here on purpose
 import argparse
 import logging
 
-from scripts import bench_motors, check_pins, turn_test
+from scripts import bench_motors, check_pins, check_wiring, turn_test
 
 DEBUG_TOOLS = {
+    "wiring": check_wiring,
     "pins": check_pins,
     "bench": bench_motors,
     "turn": turn_test,
@@ -31,7 +33,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--dry-run", action="store_true",
                         help="with --drive: only log the commands, never touch the motors")
     sub = parser.add_subparsers(dest="command", metavar="debug")
-    debug = sub.add_parser("debug", help="hardware checks: pins, bench, turn")
+    debug = sub.add_parser("debug", help="hardware checks: wiring, pins, bench, turn")
     tools = debug.add_subparsers(dest="tool", metavar="TOOL", required=True)
     for name, module in DEBUG_TOOLS.items():
         p = tools.add_parser(name, help=module.DESCRIPTION, description=module.DESCRIPTION)
